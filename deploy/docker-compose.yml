@@ -1,6 +1,6 @@
-# sheetsolver on the server. The deploy job of .github/workflows/docker.yml
-# copies this file to the server's deploy directory and runs
-# `docker compose pull && docker compose up -d` there (docs/DEPLOY.md).
+# sheetsolver on the server. .github/workflows/deploy.yml ships this file
+# to /opt/apps/sheetsolver/current/ with the shared homelab-actions
+# workflow, which sets IMAGE_TAG to the commit (docs/DEPLOY.md).
 #
 # The app joins the external `web` network, shared with the reverse proxy
 # that handles TLS and the domain, and publishes no port on the host: the
@@ -12,7 +12,7 @@
 
 services:
   sheetsolver:
-    image: ghcr.io/gbrzeczek/sheetsolver:latest
+    image: ghcr.io/gbrzeczek/sheetsolver:${IMAGE_TAG:?}
     restart: unless-stopped
     expose:
       - "8080"
