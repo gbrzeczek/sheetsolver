@@ -59,9 +59,9 @@ Decision (owner, 2026-10-25): **one container**. The `api` binary serves
 the built UI as static files (`--web-dir`, at `/`) next to the API, from
 one Docker image (`Dockerfile`): a Node stage builds `web/`, a Rust stage
 builds `api` in release, and a small Debian image runs it as a non-root
-user. A GitHub Action (`.github/workflows/docker.yml`) builds the image
-on pushes to `main` and on `v*` tags and pushes it to
-`ghcr.io/<owner>/sheetsolver`; the server runs it with
+user. A GitHub Action (`.github/workflows/deploy.yml`) builds the image
+on pushes to `main`, pushes it to `ghcr.io/gbrzeczek/sheetsolver`
+tagged with the commit, and deploys it; the server runs it with
 `deploy/docker-compose.yml`, on the external `web` Docker network shared
 with the reverse proxy (TLS, domain), with no port published on the
 host. After each image build on `main`, a deploy

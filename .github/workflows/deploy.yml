@@ -1,0 +1,21 @@
+name: Deploy
+
+# Builds the image (ghcr.io/gbrzeczek/sheetsolver:<commit>) and deploys
+# deploy/docker-compose.yml to the home server with the shared workflows in
+# gbrzeczek/homelab-actions. No deploy secrets: see docs/DEPLOY.md.
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    uses: gbrzeczek/homelab-actions/.github/workflows/build.yml@v1
+    permissions: { contents: read, packages: write }
+  deploy:
+    needs: build
+    uses: gbrzeczek/homelab-actions/.github/workflows/deploy.yml@v1
+    permissions: { contents: read, packages: read, id-token: write }
+    with:
+      app: sheetsolver

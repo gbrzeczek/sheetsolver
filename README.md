@@ -75,12 +75,12 @@ docker run --rm -p 9000:9000 -e SHEETSOLVER_LISTEN=0.0.0.0:9000 \
   -e SHEETSOLVER_MAX_RUNNING_JOBS=2 sheetsolver
 ```
 
-Pushes to `main` and `v*` tags build the image and publish it as
-`ghcr.io/<owner>/sheetsolver` (`.github/workflows/docker.yml`). On the
-server, `deploy/docker-compose.yml` runs it on the external `web`
-Docker network, behind your reverse proxy (`http://sheetsolver:8080`, no
-host port), deployed over SSH through Tailscale after each build once
-configured: see [docs/DEPLOY.md](docs/DEPLOY.md).
+Pushes to `main` build the image, publish it as
+`ghcr.io/gbrzeczek/sheetsolver:<commit>` and deploy it
+(`.github/workflows/deploy.yml`). On the server,
+`deploy/docker-compose.yml` runs it on the external `web` Docker network,
+behind the Cloudflare tunnel (`http://sheetsolver:8080`, no host port):
+see [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Developer CLI
 
