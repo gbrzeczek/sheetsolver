@@ -28,6 +28,13 @@ thiserror = "2.0.21"
 tower = { version = "0.5.3", features = ["util"] }
 futures-util = "0.3.34"
 tokio-stream = { version = "0.1.19", features = ["sync"] }
+tracing = "0.1.45"
+tracing-subscriber = { version = "0.3.24", default-features = false, features = ["fmt", "env-filter", "ansi", "std", "registry"] }
+opentelemetry = "0.33"
+opentelemetry_sdk = "0.33"
+opentelemetry-otlp = { version = "0.33", default-features = false, features = ["http-proto", "reqwest-blocking-client", "trace", "metrics", "logs"] }
+opentelemetry-appender-tracing = "0.33"
 
 [dev-dependencies]
 http-body-util = "0.1.5"
+opentelemetry_sdk = { version = "0.33", features = ["testing"] }

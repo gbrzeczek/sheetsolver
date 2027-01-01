@@ -73,6 +73,7 @@ fn main() -> anyhow::Result<()> {
         );
         return Ok(());
     }
+    let _telemetry = api::telemetry::start().context("starting telemetry")?;
     let mut config = api::Config {
         max_queued_jobs: options.max_queued_jobs,
         max_jobs_per_client: (options.max_jobs_per_client > 0)
@@ -83,7 +84,7 @@ fn main() -> anyhow::Result<()> {
     };
     if let Some(web_dir) = &options.web_dir {
         if let Some(warning) = api::check_web_dir(web_dir)? {
-            eprintln!("warning: {warning}");
+            tracing::warn!("{warning}");
         }
         config.web_dir = Some(web_dir.clone());
     }
@@ -114,7 +115,7 @@ fn main() -> anyhow::Result<()> {
         let listener = tokio::net::TcpListener::bind(options.listen)
             .await
             .with_context(|| format!("listening on {}", options.listen))?;
-        eprintln!(
+        tracing::info!(
             "sheetsolver api on http://{} ({} solvers, queue size {}, {}{})",
             listener.local_addr()?,
             config.max_running_jobs,

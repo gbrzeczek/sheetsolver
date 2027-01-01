@@ -97,3 +97,14 @@ docker compose -p sheetsolver logs -f sheetsolver
 ```
 
 Rolling back by hand: see the homelab-actions README, *On the server*.
+
+## Logs, traces and metrics
+
+The server sends them to the OpenTelemetry Collector at
+`OTEL_EXPORTER_OTLP_ENDPOINT` (`deploy/docker-compose.yml`), and they show up
+at `monitor.gbrzeczek.dev`. Without that variable nothing is sent. Logs go to
+stderr either way.
+
+A trace holds the route, the status, the visitor's address (IPv6 only as its
+/64) and the browser, and how a job ended. It never holds a job's id, which
+is all it takes to read the job, nor its name or parts.

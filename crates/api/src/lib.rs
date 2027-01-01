@@ -13,6 +13,7 @@
 //! - `client`: who sent a request, for the limit on jobs per client.
 //! - `routes`: the HTTP handlers.
 //! - `openapi`: the generated OpenAPI document.
+//! - `telemetry`: logs, traces and metrics for an OpenTelemetry Collector.
 //! - `web`: serving the built UI (`--web-dir`).
 
 mod client;
@@ -22,6 +23,7 @@ mod jobs;
 mod openapi;
 mod request;
 mod routes;
+pub mod telemetry;
 pub mod types;
 mod web;
 
@@ -119,6 +121,7 @@ pub fn router(config: &Config) -> Router {
                 web::fallback(web_dir.as_deref(), request).await
             }
         })
+        .layer(axum::middleware::from_fn(telemetry::requests))
         .layer(Extension(client::ClientIpHeader(
             config.client_ip_header.clone(),
         )))
