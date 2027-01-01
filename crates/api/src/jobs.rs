@@ -14,11 +14,13 @@ use std::time::{Duration, Instant};
 
 use guillotine::{SolveParams, solve};
 use model::{Instance, Solution};
+use opentelemetry::Context;
 use tokio::sync::{Semaphore, watch};
 use treesearch::Stop;
 use uuid::Uuid;
 
 use crate::request::JobSpec;
+use crate::telemetry::Search;
 use crate::types::{EndedBy, JobState, JobStatus, PlanReport, StateEvent};
 
 /// Settings of the job store.
@@ -297,6 +299,7 @@ impl JobStore {
         });
         jobs.insert(job.id, Arc::clone(&job));
         tokio::spawn(run(
+            Context::current(),
             Arc::clone(&job),
             Arc::clone(&self.solvers),
             self.limits.queue_size,
@@ -306,7 +309,7 @@ impl JobStore {
 }
 
 /// Waits for a solver, then solves the job on a blocking thread.
-async fn run(job: Arc<Job>, solvers: Arc<Semaphore>, queue_size: u64) {
+async fn run(request: Context, job: Arc<Job>, solvers: Arc<Semaphore>, queue_size: u64) {
     let mut changes = job.subscribe();
     let permit = tokio::select! {
         permit = Arc::clone(&solvers).acquire_owned() => permit.expect("solver semaphore closed"),
@@ -326,10 +329,12 @@ async fn run(job: Arc<Job>, solvers: Arc<Semaphore>, queue_size: u64) {
     }
 
     let solver_job = Arc::clone(&job);
+    let search = Search::start(&request);
     let ending = tokio::task::spawn_blocking(move || solve_job(&solver_job, queue_size))
         .await
         .unwrap_or_else(|_| Err("the solver stopped unexpectedly".to_string()));
     drop(permit);
+    report(&request, search, &job, &ending);
 
     job.data.send_modify(|data| {
         match ending {
@@ -347,6 +352,32 @@ async fn run(job: Arc<Job>, solvers: Arc<Semaphore>, queue_size: u64) {
         }
         data.ended = Some(Instant::now());
     });
+}
+
+/// Logs how a job ended, and ends its step in the trace. Without its name or
+/// instance: those are the user's.
+fn report(request: &Context, search: Search, job: &Job, ending: &Result<EndedBy, String>) {
+    let (plans, elapsed) = {
+        let data = job.data.borrow();
+        (data.plans_found, data.elapsed())
+    };
+    // The log entry belongs to the trace of the request.
+    let _current = request.clone().attach();
+    match ending {
+        Ok(ended_by) => {
+            let ended_by = match ended_by {
+                EndedBy::Complete => "complete",
+                EndedBy::TimeLimit => "time_limit",
+                EndedBy::Cancelled => "cancelled",
+            };
+            tracing::info!(ended_by, plans, seconds = elapsed, "job ended");
+            search.end(Ok(ended_by), plans);
+        }
+        Err(message) => {
+            tracing::error!(error = %message, plans, seconds = elapsed, "job failed");
+            search.end(Err(message), plans);
+        }
+    }
 }
 
 /// Solves the job's instance, publishing each better plan that passes

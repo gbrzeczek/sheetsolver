@@ -19,6 +19,10 @@ services:
     networks:
       - web
     environment:
+      # Logs, traces and metrics for monitor.gbrzeczek.dev (gbrzeczek/homelab,
+      # telemetry/). Without this address they stay off.
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://otel-collector:4318
+      OTEL_RESOURCE_ATTRIBUTES: "service.version=${IMAGE_TAG}"
       # Every `api` option is also a variable (`api --help`).
       SHEETSOLVER_LISTEN: "0.0.0.0:8080"
       # SHEETSOLVER_MAX_RUNNING_JOBS: "4"   # default: the CPU cores
